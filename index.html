@@ -79,6 +79,22 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .card.out .pic svg,.card.out .pic img{filter:grayscale(1);opacity:.45}
 .body{padding:12px;display:flex;flex-direction:column;flex:1;gap:4px}
 .body h3{font-size:18px}
+.more{display:block;width:100%;height:100%;padding:0;text-align:inherit;font:inherit;color:inherit}
+.body h3 .more{height:auto}
+.hint{color:var(--pine);font-size:14px;align-self:flex-start;padding:2px 0;min-height:32px}
+.hint:hover,.body h3 .more:hover{text-decoration:underline}
+#info{width:min(620px,100%)}
+#info .dlg{padding-top:0}
+.ibig{aspect-ratio:1;max-height:52dvh;margin:0 -18px 14px;position:relative;background:var(--ice-deep);overflow:hidden}
+.ibig>div{height:100%}
+.ibig svg,.ibig img{width:100%;height:100%;object-fit:cover;display:block}
+.ibig .x{position:absolute;top:10px;right:10px;background:#fff;z-index:1}
+.ihead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.ihead h2{font-size:24px}
+.ihead .price{margin:0;white-space:nowrap}
+.ileft{color:var(--soft);font-size:14px;margin-bottom:10px}
+.itext{white-space:pre-line;margin-bottom:16px}
+#info .ctl{position:sticky;bottom:0;background:#fff;padding:10px 0 2px}
 .body p{font-size:14px;line-height:1.5;color:var(--soft)}
 .buy{margin-top:auto;padding-top:8px}
 .price{font-family:var(--round);font-size:20px;margin-bottom:6px}
@@ -221,6 +237,8 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
   <p class="fine">姓名與電話只用於這次訂單的聯繫。</p>
 </form></dialog>
 
+<dialog id="info" aria-labelledby="inT"><div class="dlg" id="inBody"></div></dialog>
+
 <dialog id="done" aria-labelledby="dnT"><div class="dlg">
   <div class="dhead"><h2 id="dnT">訂單已送出</h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
   <div class="thanks"><i class="ip bear" aria-hidden="true"></i><p>謝謝你的訂購！請把這個畫面截圖，取貨時報訂單編號。</p></div>
@@ -230,8 +248,10 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 
 <dialog id="pedit" aria-labelledby="peT"><form class="dlg" id="peForm" novalidate>
   <div class="dhead"><h2 id="peT"></h2><button type="button" class="x" data-close aria-label="關閉">×</button></div>
+  <p class="bank" id="peNote" hidden>已帶入原商品的內容和照片，改好不一樣的地方再儲存。原商品不會被改動。</p>
   <label class="f"><span>商品名稱</span><input name="name" maxlength="40"></label>
-  <label class="f"><span>說明 <em>一兩句就好</em></span><textarea name="desc" maxlength="120"></textarea></label>
+  <label class="f"><span>簡短說明 <em>顯示在商品卡片上，一兩句就好</em></span><textarea name="desc" maxlength="120"></textarea></label>
+  <label class="f"><span>詳細介紹 <em>點商品後才會看到，可分段，例如內容物、適合年齡、尺寸、注意事項</em></span><textarea name="detail" maxlength="1500" style="min-height:150px"></textarea></label>
   <div class="two"><label class="f"><span>價格（元）</span><input name="price" type="number" inputmode="numeric" min="0" step="1"></label>
   <label class="f"><span>剩餘數量</span><input name="left" type="number" inputmode="numeric" min="0" step="1"></label></div>
   <label class="f"><span>照片 <em>會自動裁成正方形並縮小</em></span><input name="photo" type="file" accept="image/*"></label>
@@ -264,7 +284,7 @@ const art=k=>{const a=ART[k]||ART.wreath;return `<svg viewBox="0 0 200 200" aria
 const demoData=()=>{
   const list=[['wreath','黏土聖誕花圈材料包','輕黏土與底座都附好，在家就能一起做。',280,15],['globe','雪花水晶球上色組','畫好小樹再封進球裡，搖一搖會下雪。',350,4],['train','木頭小火車彩繪組','原木車身，附六色顏料和筆。',420,8],['sock','不織布聖誕襪','洞都打好了，孩子自己穿線縫。',220,12],['paint','小畫家禮盒','蠟筆、水彩和畫冊，一盒裝好可直接送禮。',580,6],['beads','拼豆聖誕樹吊飾','一包做兩個，附圖稿和掛繩。',160,20],['calendar','聖誕倒數小屋','每天打開一格，裡面有小小美術任務。',480,0],['frame','奶油膠雪人相框','擠一擠、貼一貼，放進今年的合照。',260,3]];
   const d={settings:{open:true,notice:'',bank:''},products:{},stock:{},images:{},orders:{}};
-  list.forEach((p,i)=>{const id='s'+i;d.products[id]={name:p[1],desc:p[2],price:p[3],art:p[0],active:true,sort:i};d.stock[id]={left:p[4]}});
+  list.forEach((p,i)=>{const id='s'+i;d.products[id]={name:p[1],desc:p[2],price:p[3],art:p[0],active:true,sort:i,...(i<3?{detail:['內容物：白色輕黏土 6 色、花圈底座、蝴蝶結緞帶、圖示說明卡。\n\n適合年齡：4 歲以上（小小孩請大人陪同）。\n完成尺寸：直徑約 15 公分。\n\n做好後放 1 天自然風乾，就能掛在門上。','內容物：水晶球、小樹模型、壓克力顏料 4 色、畫筆、亮片。\n\n適合年齡：5 歲以上。\n\n注意：水晶球是玻璃材質，搖晃時請放在桌面上。','內容物：原木小火車（3 節車廂）、壓克力顏料 6 色、畫筆 2 支。\n\n適合年齡：3 歲以上，小零件請大人在旁。\n車身長約 22 公分。'][i]}:{})};d.stock[id]={left:p[4]}});
   return d;
 };
 
@@ -337,14 +357,29 @@ function renderShop(){
   n.hidden=!closed&&!settings?.notice;n.className='note'+(closed?' closed':'');
   n.textContent=[closed?'目前未開放訂購。':'',settings?.notice||''].filter(Boolean).join('\n');
   const list=sorted().filter(([,p])=>p.active);
-  $('#grid').innerHTML=list.map(([id,p])=>`<article class="card" data-id="${esc(id)}"><div class="pic"><div data-pic="${esc(id)}" style="height:100%">${picture(id,p)}</div><span class="tg">${stockTag(id)}</span></div><div class="body"><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="buy"><div class="price num">${nt(p.price)}</div><div class="ctl"></div></div></div></article>`).join('')||'<p class="empty"><i class="ip elephant" aria-hidden="true"></i>商品準備中，很快就會上架。</p>';
+  $('#grid').innerHTML=list.map(([id,p])=>`<article class="card" data-id="${esc(id)}"><div class="pic"><button class="more" data-more aria-label="看「${esc(p.name)}」的介紹"><div data-pic="${esc(id)}" style="height:100%">${picture(id,p)}</div></button><span class="tg">${stockTag(id)}</span></div><div class="body"><h3><button class="more" data-more>${esc(p.name)}</button></h3><p>${esc(p.desc)}</p>${p.detail?'<button class="hint" data-more>看完整介紹 ›</button>':''}<div class="buy"><div class="price num">${nt(p.price)}</div><div class="ctl"></div></div></div></article>`).join('')||'<p class="empty"><i class="ip elephant" aria-hidden="true"></i>商品準備中，很快就會上架。</p>';
   renderCart();loadImages();
 }
+let infoId=null;
+function renderInfo(){
+  const d=$('#info'),p=products[infoId];
+  if(!p?.active){if(d.open)d.close();return}
+  const l=left(infoId),q=cart[infoId]||0;
+  $('#inBody').dataset.id=infoId;
+  $('#inBody').innerHTML=`<div class="ibig"><div data-pic="${esc(infoId)}">${picture(infoId,p)}</div><button type="button" class="x" data-close aria-label="關閉">×</button></div><div class="ihead"><h2 id="inT">${esc(p.name)}</h2><div class="price num">${nt(p.price)}</div></div><p class="ileft num">${l?`剩 ${l} 件`:'已售完'}${q?`，已選 ${q} 件`:''}</p><p class="itext">${esc(p.detail||p.desc)}</p><div class="ctl">${ctl(infoId)}</div>`;
+}
+$('#grid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-more]');if(!b)return;
+  infoId=b.closest('.card').dataset.id;renderInfo();$('#info').showModal();$('#info').scrollTop=0;$('#info .x').focus({preventScroll:true});
+});
+$('#info').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+$('#info').addEventListener('close',()=>infoId=null);
 function renderCart(){
   document.querySelectorAll('#grid .card').forEach(c=>{const id=c.dataset.id;c.classList.toggle('on',!!cart[id]);c.classList.toggle('out',!left(id));$('.ctl',c).innerHTML=ctl(id)});
   const ids=Object.keys(cart),n=ids.reduce((s,i)=>s+cart[i],0);
   $('#bar').hidden=!n;$('#barN').textContent=`已選 ${n} 件`;$('#barT').textContent=nt(total());
   if($('#checkout').open){if(n)renderCk();else $('#checkout').close()}
+  if($('#info').open)renderInfo();
 }
 const wrapN=id=>Math.min(wraps[id]||0,cart[id]||0);
 const wrapTag=i=>i.wrap?`<small class="wt">禮物包裝${i.qty>1?` ${i.wrap} 件`:''}</small>`:'';
@@ -364,12 +399,14 @@ $('#ckLines').addEventListener('change',e=>{
   if(a)wraps[a]=t.checked?cart[a]:0;else if(b)wraps[b]=+t.value;else return;
   renderCk();$(a?`[data-w="${CSS.escape(a)}"]`:`[data-wn="${CSS.escape(b)}"]`)?.focus({preventScroll:true});
 });
-$('#grid').addEventListener('click',e=>{
+const qty=e=>{
   const b=e.target.closest('[data-q]');if(!b)return;
-  const c=b.closest('.card'),id=c.dataset.id,d=+b.dataset.q;
+  const id=b.closest('[data-id]').dataset.id,d=+b.dataset.q;
   cart[id]=Math.min((cart[id]||0)+d,left(id),MAX);if(cart[id]<=0){delete cart[id];delete wraps[id]}
-  renderCart();($(`[data-q="${d}"]:not(:disabled)`,c)||$('[data-q]',c))?.focus({preventScroll:true});
-});
+  renderCart();const c=e.currentTarget.id==='grid'?$(`.card[data-id="${CSS.escape(id)}"]`):$('#inBody');
+  ($(`[data-q="${d}"]:not(:disabled)`,c)||$('[data-q]',c))?.focus({preventScroll:true});
+};
+$('#grid').addEventListener('click',qty);$('#info').addEventListener('click',qty);
 $('#go').onclick=()=>{$('#ckErr').textContent='';renderCk();$('#checkout').showModal()};
 const form=$('#ckForm');
 form.addEventListener('change',()=>{$('#kid').hidden=form.pickup.value!=='class'});
@@ -470,7 +507,7 @@ function renderOrders(){
 }
 function renderProducts(){
   const m=$('#am');if(!m||tab!=='products')return;
-  m.innerHTML=`<div class="tools"><button class="btn p" data-a="add">新增商品</button></div><section class="panel">${sorted().map(([id,p])=>`<div class="prow"><div class="th" data-pic="${esc(id)}">${picture(id,p)}</div><div><h3>${esc(p.name)}</h3><p class="num">${nt(p.price)}，剩 ${left(id)} 件${p.active?'':'，<b>未上架</b>'}</p></div><button class="btn" data-edit="${esc(id)}">編輯</button></div>`).join('')||'<p>還沒有商品。按「新增商品」開始上架。</p>'}</section>`;
+  m.innerHTML=`<div class="tools"><button class="btn p" data-a="add">新增商品</button></div><section class="panel">${sorted().map(([id,p])=>`<div class="prow"><div class="th" data-pic="${esc(id)}">${picture(id,p)}</div><div><h3>${esc(p.name)}</h3><p class="num">${nt(p.price)}，剩 ${left(id)} 件${p.active?'':'，<b>未上架</b>'}</p></div><div class="row"><button class="btn" data-copy="${esc(id)}" aria-label="複製「${esc(p.name)}」">複製</button><button class="btn" data-edit="${esc(id)}">編輯</button></div></div>`).join('')||'<p>還沒有商品。按「新增商品」開始上架。</p>'}</section>`;
   loadImages();
 }
 const armed=(b,label)=>{if(b.classList.contains('arm'))return true;const old=b.textContent;b.classList.add('arm');b.textContent=label;setTimeout(()=>{b.classList.remove('arm');b.textContent=old},3500);return false};
@@ -486,6 +523,7 @@ admin.addEventListener('click',async e=>{
   if(b.dataset.a==='logout')return db.logout();
   if(b.dataset.a==='add')return openEdit(null);
   if(b.dataset.edit)return openEdit(b.dataset.edit);
+  if(b.dataset.copy)return openEdit(null,b.dataset.copy);
   const act=b.dataset.o;if(!act)return;
   const id=b.closest('[data-id]').dataset.id,o=orders[id],at='orders/'+id+'/';
   if(act==='ready'||act==='done')return save({[at+'status']:act});
@@ -505,10 +543,10 @@ admin.addEventListener('submit',async e=>{
   if(f.id==='setF')save({'settings/open':f.open.checked,'settings/notice':f.notice.value.trim(),'settings/bank':f.bank.value.trim()},'設定已儲存。');
 });
 const pf=$('#peForm');
-function openEdit(id){
-  editing={id,left:id?left(id):0};const p=id?products[id]:{active:true};
-  pf.reset();$('#peT').textContent=id?'編輯商品':'新增商品';$('#peErr').textContent='';$('#peDel').hidden=!id;
-  pf.elements.name.value=p.name||'';pf.desc.value=p.desc||'';pf.price.value=p.price??'';pf.left.value=id?editing.left:'';pf.active.checked=!!p.active;$('#pedit').showModal();
+function openEdit(id,from){
+  editing={id,from,left:id?left(id):0};const p=id?products[id]:from?{...products[from],name:products[from].name+'（複製）'}:{active:true};
+  pf.reset();$('#peT').textContent=id?'編輯商品':from?'複製商品':'新增商品';$('#peNote').hidden=!from;$('#peErr').textContent='';$('#peDel').hidden=!id;
+  pf.elements.name.value=p.name||'';pf.desc.value=p.desc||'';pf.detail.value=p.detail||'';pf.price.value=p.price??'';pf.left.value=id?editing.left:from?left(from):'';pf.active.checked=!!p.active;$('#pedit').showModal();
 }
 async function shrink(file){
   const u=URL.createObjectURL(file);
@@ -520,10 +558,14 @@ pf.onsubmit=async e=>{
   if(pf.price.value===''||!whole(price))return er.textContent='價格請填整數。';
   if(pf.left.value===''||!whole(l))return er.textContent='剩餘數量請填整數。';
   const id=editing.id||'p'+Date.now().toString(36),old=products[id],map={};
-  const p={...(old||{sort:Math.max(-1,...Object.values(products).map(x=>x.sort??0))+1}),name,price,desc:pf.desc.value.trim(),active:pf.active.checked};
+  const p={...(old||{...(editing.from?products[editing.from]:{}),sort:Math.max(-1,...Object.values(products).map(x=>x.sort??0))+1}),name,price,desc:pf.desc.value.trim(),detail:pf.detail.value.trim(),active:pf.active.checked};
   const file=pf.photo.files[0],btn=$('#peSave');btn.disabled=true;
   try{
     if(file){try{map['images/'+id]=await shrink(file)}catch{er.textContent='這張照片讀不到，請改用 JPG 或 PNG。';return}p.imgV=Date.now()}
+    else if(editing.from&&p.imgV){ // 複製時一併複製照片
+      const src=imgs[editing.from]?.src||await db.get('images/'+editing.from).catch(()=>null);
+      if(src){map['images/'+id]=src;p.imgV=Date.now()}else delete p.imgV;
+    }
     map['products/'+id]=p;
     // 編輯期間可能有新訂單，所以只加減差額
     if(!old)map[`stock/${id}`]={left:l};else if(l!==editing.left)map[`stock/${id}/left`]=inc(l-editing.left);
