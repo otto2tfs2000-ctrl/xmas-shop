@@ -89,15 +89,16 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .ibig>div{height:100%}
 .ibig svg,.ibig img{width:100%;height:100%;object-fit:cover;display:block}
 .ibig .x{position:absolute;top:10px;right:10px;background:#fff;z-index:1}
-.ihead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.ihead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px}
 .ihead h2{font-size:24px}
-.ihead .price{margin:0;white-space:nowrap}
+.ihead .price{margin:0;white-space:nowrap;text-align:right}
 .ileft{color:var(--soft);font-size:14px;margin-bottom:10px}
 .itext{white-space:pre-line;margin-bottom:16px}
 #info .ctl{position:sticky;bottom:0;background:#fff;padding:10px 0 2px}
 .body p{font-size:14px;line-height:1.5;color:var(--soft)}
 .buy{margin-top:auto;padding-top:8px}
-.price{font-family:var(--round);font-size:20px;margin-bottom:6px}
+.price{font-family:var(--round);font-size:20px;margin-bottom:6px;line-height:1.25}
+.price small{display:block;font-family:inherit;font-size:13px;color:var(--berry)}
 .add{width:100%;min-height:44px;border-radius:10px;background:var(--berry);color:#fff}
 .add:hover{background:var(--berry-dark)}
 .add:disabled{background:var(--ice);color:var(--soft);opacity:1}
@@ -194,7 +195,7 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
   <header class="hero"><div class="wrap">
     <p class="brand">玩劇寶貝 Otto2</p>
     <h1>聖誕小舖</h1>
-    <p class="lead">選好數量、留下電話，<br>我們備好等你來拿。</p>
+    <p class="lead">老師們為孩子挑選的聖誕小禮物，<br>陪孩子動手做、一起過一個溫暖的聖誕節。</p>
     <div class="trio" aria-hidden="true">
       <span class="sit"><i class="ip rabbit"></i></span>
       <svg class="t1" viewBox="118 52 96 118"><path d="M118 170 166 66 214 170z" fill="#f4b6c2"/><circle cx="166" cy="62" r="9" fill="#bf2441"/><circle cx="158" cy="112" r="6" fill="#bf2441"/><circle cx="176" cy="128" r="6" fill="#fff"/></svg>
@@ -357,7 +358,7 @@ function renderShop(){
   n.hidden=!closed&&!settings?.notice;n.className='note'+(closed?' closed':'');
   n.textContent=[closed?'目前未開放訂購。':'',settings?.notice||''].filter(Boolean).join('\n');
   const list=sorted().filter(([,p])=>p.active);
-  $('#grid').innerHTML=list.map(([id,p])=>`<article class="card" data-id="${esc(id)}"><div class="pic"><button class="more" data-more aria-label="看「${esc(p.name)}」的介紹"><div data-pic="${esc(id)}" style="height:100%">${picture(id,p)}</div></button><span class="tg">${stockTag(id)}</span></div><div class="body"><h3><button class="more" data-more>${esc(p.name)}</button></h3><p>${esc(p.desc)}</p>${p.detail?'<button class="hint" data-more>看完整介紹 ›</button>':''}<div class="buy"><div class="price num">${nt(p.price)}</div><div class="ctl"></div></div></div></article>`).join('')||'<p class="empty"><i class="ip elephant" aria-hidden="true"></i>商品準備中，很快就會上架。</p>';
+  $('#grid').innerHTML=list.map(([id,p])=>`<article class="card" data-id="${esc(id)}"><div class="pic"><button class="more" data-more aria-label="看「${esc(p.name)}」的介紹"><div data-pic="${esc(id)}" style="height:100%">${picture(id,p)}</div></button><span class="tg">${stockTag(id)}</span></div><div class="body"><h3><button class="more" data-more>${esc(p.name)}</button></h3><p>${esc(p.desc)}</p>${p.detail?'<button class="hint" data-more>看完整介紹 ›</button>':''}<div class="buy"><div class="price num"><small>聖誕優惠價</small>${nt(p.price)}</div><div class="ctl"></div></div></div></article>`).join('')||'<p class="empty"><i class="ip elephant" aria-hidden="true"></i>商品準備中，很快就會上架。</p>';
   renderCart();loadImages();
 }
 let infoId=null;
@@ -366,7 +367,7 @@ function renderInfo(){
   if(!p?.active){if(d.open)d.close();return}
   const l=left(infoId),q=cart[infoId]||0;
   $('#inBody').dataset.id=infoId;
-  $('#inBody').innerHTML=`<div class="ibig"><div data-pic="${esc(infoId)}">${picture(infoId,p)}</div><button type="button" class="x" data-close aria-label="關閉">×</button></div><div class="ihead"><h2 id="inT">${esc(p.name)}</h2><div class="price num">${nt(p.price)}</div></div><p class="ileft num">${l?`剩 ${l} 件`:'已售完'}${q?`，已選 ${q} 件`:''}</p><p class="itext">${esc(p.detail||p.desc)}</p><div class="ctl">${ctl(infoId)}</div>`;
+  $('#inBody').innerHTML=`<div class="ibig"><div data-pic="${esc(infoId)}">${picture(infoId,p)}</div><button type="button" class="x" data-close aria-label="關閉">×</button></div><div class="ihead"><h2 id="inT">${esc(p.name)}</h2><div class="price num"><small>聖誕優惠價</small>${nt(p.price)}</div></div><p class="ileft num">${l?`剩 ${l} 件`:'已售完'}${q?`，已選 ${q} 件`:''}</p><p class="itext">${esc(p.detail||p.desc)}</p><div class="ctl">${ctl(infoId)}</div>`;
 }
 $('#grid').addEventListener('click',e=>{
   const b=e.target.closest('[data-more]');if(!b)return;
