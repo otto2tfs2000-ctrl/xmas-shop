@@ -178,10 +178,17 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}
 .chip.new{background:var(--mustard)} .chip.paid{background:#cfe8dc} .chip.unpaid{background:var(--pink)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
 @media(min-width:760px){.acts{flex-direction:column;min-width:128px}}
-.prow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:36px 64px minmax(0,1fr) auto;gap:12px;background:#fff;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .prow:last-child{border:0}
+.grip{width:36px;height:52px;border-radius:8px;font-size:22px;line-height:1;color:var(--soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grip:hover{background:var(--ice)}
+.prow.drag{position:relative;z-index:3;box-shadow:0 8px 24px rgba(22,48,43,.22);border-radius:12px;border-color:transparent}
+.prow.drag .grip{cursor:grabbing;background:var(--ice);color:var(--ink)}
+body.dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.tip{color:var(--soft);font-size:14px;margin:0 0 4px}
 .prow .th{width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--ice-deep)}
 .prow .th svg,.prow .th img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:520px){.prow{grid-template-columns:32px 52px minmax(0,1fr);gap:10px}.prow .th{width:52px;height:52px}.prow>.row{grid-column:2/-1}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .login{max-width:400px;margin:8vh auto}
@@ -508,9 +515,50 @@ function renderOrders(){
 }
 function renderProducts(){
   const m=$('#am');if(!m||tab!=='products')return;
-  m.innerHTML=`<div class="tools"><button class="btn p" data-a="add">新增商品</button></div><section class="panel">${sorted().map(([id,p])=>`<div class="prow"><div class="th" data-pic="${esc(id)}">${picture(id,p)}</div><div><h3>${esc(p.name)}</h3><p class="num">${nt(p.price)}，剩 ${left(id)} 件${p.active?'':'，<b>未上架</b>'}</p></div><div class="row"><button class="btn" data-copy="${esc(id)}" aria-label="複製「${esc(p.name)}」">複製</button><button class="btn" data-edit="${esc(id)}">編輯</button></div></div>`).join('')||'<p>還沒有商品。按「新增商品」開始上架。</p>'}</section>`;
+  if(drag){drag.stale=true;return} // 拖動中先不重畫，放開後再更新
+  const list=sorted();
+  m.innerHTML=`<div class="tools"><button class="btn p" data-a="add">新增商品</button></div><section class="panel">${list.length>1?'<p class="tip">按住左邊的 ⠿ 上下拖動，可以調整家長頁的商品順序。</p>':''}<div id="plist">${list.map(([id,p])=>`<div class="prow" data-id="${esc(id)}"><button class="grip" aria-label="調整「${esc(p.name)}」的順序，可用上下鍵移動">⠿</button><div class="th" data-pic="${esc(id)}">${picture(id,p)}</div><div><h3>${esc(p.name)}</h3><p class="num">${nt(p.price)}，剩 ${left(id)} 件${p.active?'':'，<b>未上架</b>'}</p></div><div class="row"><button class="btn" data-copy="${esc(id)}" aria-label="複製「${esc(p.name)}」">複製</button><button class="btn" data-edit="${esc(id)}">編輯</button></div></div>`).join('')||'<p>還沒有商品。按「新增商品」開始上架。</p>'}</div></section>`;
   loadImages();
 }
+/* 拖動排序：滑鼠與手機都適用 */
+let drag=null;
+function saveOrder(){
+  const ids=[...document.querySelectorAll('#plist .prow')].map(r=>r.dataset.id),map={};
+  ids.forEach((id,i)=>{if(products[id]&&products[id].sort!==i)map[`products/${id}/sort`]=i});
+  if(Object.keys(map).length)save(map,'順序已更新。').then(ok=>{if(!ok)renderProducts()});
+}
+function dragTo(y){
+  const d=drag;d.last=y;let dy=y-d.y;
+  const prev=d.row.previousElementSibling,next=d.row.nextElementSibling;
+  if(next&&dy>next.offsetHeight/2){next.after(d.row);d.y+=next.offsetHeight;dy=y-d.y}
+  else if(prev&&-dy>prev.offsetHeight/2){prev.before(d.row);d.y-=prev.offsetHeight;dy=y-d.y}
+  d.row.style.transform=`translateY(${dy}px)`;
+}
+function dragLoop(){ // 拖到畫面邊緣時自動捲動
+  if(!drag)return;const c=drag.cy,e=70,v=c<e?-(e-c)/4:c>innerHeight-e?(c-innerHeight+e)/4:0;
+  if(v){const b=scrollY;scrollBy(0,v);const moved=scrollY-b;if(moved)dragTo(drag.last+moved)}
+  drag.raf=requestAnimationFrame(dragLoop);
+}
+admin.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.grip');if(!h||drag||e.button>0)return;
+  e.preventDefault();const row=h.closest('.prow');h.setPointerCapture(e.pointerId);
+  drag={row,pid:e.pointerId,y:e.clientY+scrollY,cy:e.clientY,start:row.dataset.id+':'+[...row.parentElement.children].indexOf(row)};
+  drag.last=drag.y;row.classList.add('drag');document.body.classList.add('dragging');dragLoop();
+});
+admin.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pid)return;drag.cy=e.clientY;dragTo(e.clientY+scrollY)});
+const dragEnd=e=>{
+  if(!drag||e.pointerId!==drag.pid)return;
+  const d=drag;drag=null;cancelAnimationFrame(d.raf);
+  d.row.classList.remove('drag');d.row.style.transform='';document.body.classList.remove('dragging');
+  const moved=d.start!==d.row.dataset.id+':'+[...d.row.parentElement.children].indexOf(d.row);
+  if(moved)saveOrder();if(d.stale)renderProducts();
+};
+admin.addEventListener('pointerup',dragEnd);admin.addEventListener('pointercancel',dragEnd);
+admin.addEventListener('keydown',e=>{
+  const h=e.target.closest('.grip');if(!h||!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();const row=h.closest('.prow'),o=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;if(!o)return;
+  e.key==='ArrowUp'?o.before(row):o.after(row);h.focus();saveOrder();
+});
 const armed=(b,label)=>{if(b.classList.contains('arm'))return true;const old=b.textContent;b.classList.add('arm');b.textContent=label;setTimeout(()=>{b.classList.remove('arm');b.textContent=old},3500);return false};
 const save=async(map,ok)=>{try{await db.update(map);if(ok)toast(ok);return true}catch{toast('沒有存成功，請確認網路與登入狀態。');return false}};
 admin.addEventListener('click',async e=>{
